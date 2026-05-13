@@ -74,3 +74,21 @@ async def test_receita_federal_returns_company_data():
     assert result["status"] == "ATIVA"
     assert result["registered_name"] == "ACME LTDA"
     assert result["opening_year"] == 2020
+
+
+@respx.mock
+@pytest.mark.asyncio
+async def test_gupy_returns_job_list_for_company():
+    respx.get("https://api.gupy.io/api/v1/jobs").mock(
+        return_value=httpx.Response(200, json={
+            "data": [
+                {"name": "Analista de Dados", "id": 1},
+                {"name": "Backend Engineer", "id": 2},
+            ]
+        })
+    )
+    from clients.gupy import GupyClient
+    client = GupyClient()
+    result = await client.find_jobs("Acme Corp")
+    assert len(result) == 2
+    assert result[0]["name"] == "Analista de Dados"
