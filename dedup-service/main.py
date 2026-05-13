@@ -51,8 +51,6 @@ async def _run_pipeline(run_id: str) -> None:
             cnpj_entry = registry.lookup_cnpj(cnpj)
             if cnpj_entry:
                 entry = cnpj_entry
-                if domain:
-                    registry.update(cnpj_entry["domain"], score=score, tier=tier, run_id=run_id)
 
         if entry is None:
             if domain:
@@ -81,8 +79,9 @@ async def _run_pipeline(run_id: str) -> None:
             current=score,
             threshold=settings.score_delta_threshold,
         )
-        if domain:
-            registry.update(domain=domain, score=score, tier=tier, run_id=run_id)
+        update_domain = domain or entry.get("domain")
+        if update_domain:
+            registry.update(domain=update_domain, score=score, tier=tier, run_id=run_id)
 
         dedup_block = {
             "status": "revisit",
