@@ -48,13 +48,14 @@ class DedupRegistry:
             self._cnpj_index[cnpj] = domain
 
     def update(self, domain: str, score: float, tier: str, run_id: str) -> None:
-        entry = self._data.get(domain, {})
+        if domain not in self._data:
+            return
+        entry = self._data[domain]
         entry["last_seen_at"] = datetime.now(timezone.utc).isoformat()
         entry["last_score"] = score
         entry["last_tier"] = tier
         entry["last_run_id"] = run_id
         entry["times_seen"] = entry.get("times_seen", 1) + 1
-        self._data[domain] = entry
 
     def save(self) -> None:
         tmp_fd, tmp_path = tempfile.mkstemp(
