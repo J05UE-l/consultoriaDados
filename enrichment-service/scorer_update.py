@@ -9,7 +9,7 @@ def update_confidence_score(record: dict, jobs: JobResults) -> float:
         score += 0.08 if contact.email else 0.04
 
     tech = jobs.tech_stack
-    if tech.positive_signals_found and not tech.data_infrastructure_present:
+    if tech.positive_signals_found and not tech.negative_signals_found:
         score += 0.10
 
     cnpj = jobs.cnpj_verification
