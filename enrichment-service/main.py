@@ -34,7 +34,7 @@ class TriggerPayload(BaseModel):
 
 
 @app.post("/enrich/run", status_code=202)
-async def enrich_run(payload: TriggerPayload):
+async def enrich_run(payload: TriggerPayload) -> dict:
     asyncio.create_task(_run_pipeline(payload.run_id))
     return {"run_id": payload.run_id, "status": "accepted"}
 
