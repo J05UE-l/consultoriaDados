@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from config import settings
+from llm_client import LLMClient
 from reader import read_enriched_records
 from hard_filter import apply_hard_filters
 from scoring.engine import compute_final_score
@@ -38,7 +39,19 @@ async def _run_pipeline(run_id: str) -> None:
     hard_filters = config["guardrails"]["hard_filters"]
     weights = config["llm_context"]["scoring_weights"]
     icp = config["icp"]
-    ollama_url = f"http://{settings.ollama_host}:{settings.ollama_port}"
+    if settings.llm_provider == "ollama":
+        llm_base_url = f"http://{settings.ollama_host}:{settings.ollama_port}"
+        llm_model = settings.ollama_model
+    else:
+        llm_base_url = settings.llm_base_url or None
+        llm_model = settings.llm_model
+
+    client = LLMClient(
+        provider=settings.llm_provider,
+        api_key=settings.llm_api_key,
+        base_url=llm_base_url,
+        model=llm_model,
+    )
 
     writer = ScoringWriter(run_dir=run_dir)
 
@@ -52,7 +65,7 @@ async def _run_pipeline(run_id: str) -> None:
 
         try:
             scoring_result = await compute_final_score(
-                record, icp, weights, ollama_url, settings.ollama_model
+                record, icp, weights, client
             )
         except Exception as e:
             logger.error("Scoring failed for record: %s", e)

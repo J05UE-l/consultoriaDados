@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import dataclass
+from llm_client import LLMClient
 from scoring.niche_fit import score_niche_fit
 from scoring.data_infrastructure import score_data_infrastructure
 from scoring.size_fit import score_size_fit
@@ -24,8 +25,7 @@ async def compute_final_score(
     record: dict,
     icp: dict,
     weights: dict,
-    ollama_url: str,
-    ollama_model: str,
+    client: LLMClient,
 ) -> ScoringResult:
     company = record.get("company", {})
     contact = record.get("contact", {})
@@ -33,8 +33,7 @@ async def compute_final_score(
     niche_coro = score_niche_fit(
         niche=company.get("niche"),
         target_niches=icp.get("niches", []),
-        ollama_url=ollama_url,
-        model=ollama_model,
+        client=client,
     )
     data_infra_coro = asyncio.to_thread(score_data_infrastructure, record)
     size_coro = asyncio.to_thread(

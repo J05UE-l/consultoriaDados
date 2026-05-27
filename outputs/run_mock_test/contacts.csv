@@ -1,0 +1,5 @@
+domain,company_name,tier,final_score,contact_name,contact_role,contact_email,email_confidence,contact_linkedin,contact_source,hq_city,niche
+converta.ai,Converta AI,HOT,0.874,Rafael Souza,CTO,rafael@converta.ai,0.91,linkedin.com/in/rafaelsouza,apollo,São Paulo,fintech
+logtech.sp,LogTech SP,HOT,0.84,Bruno Lima,CTO,bruno@logtech.sp,0.92,linkedin.com/in/brunolima,apollo,São Paulo,logtech
+saudedigital.bh,Saúde Digital BH,WARM,0.715,Mariana Oliveira,VP of Engineering,mariana@saudedigital.bh,0.88,linkedin.com/in/marianaoliveira,apollo,Belo Horizonte,healthtech
+agrotech.campinas,AgroTech Campinas,COLD,0.495,,,,,,,Campinas,agritech

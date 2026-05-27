@@ -1,0 +1,38 @@
+{
+  "converta.ai": {
+    "first_seen_at": "2026-05-27T16:33:46.910887Z",
+    "last_seen_at": "2026-05-27T16:33:46.910887Z",
+    "last_run_id": "run_mock_test",
+    "last_score": 0.874,
+    "last_tier": "HOT",
+    "cnpj": "12345678000199",
+    "times_seen": 1
+  },
+  "saudedigital.bh": {
+    "first_seen_at": "2026-05-27T16:33:46.910887Z",
+    "last_seen_at": "2026-05-27T16:33:46.910887Z",
+    "last_run_id": "run_mock_test",
+    "last_score": 0.715,
+    "last_tier": "WARM",
+    "cnpj": "23456789000188",
+    "times_seen": 1
+  },
+  "agrotech.campinas": {
+    "first_seen_at": "2026-05-27T16:33:46.910887Z",
+    "last_seen_at": "2026-05-27T16:33:46.910887Z",
+    "last_run_id": "run_mock_test",
+    "last_score": 0.495,
+    "last_tier": "COLD",
+    "cnpj": null,
+    "times_seen": 1
+  },
+  "logtech.sp": {
+    "first_seen_at": "2025-12-01T08:10:00Z",
+    "last_seen_at": "2026-05-27T16:33:46.910887Z",
+    "last_run_id": "run_mock_test",
+    "last_score": 0.84,
+    "last_tier": "HOT",
+    "cnpj": "56789012000155",
+    "times_seen": 2
+  }
+}

@@ -1,4 +1,5 @@
 import pytest
+from llm_client import LLMClient
 from scoring.engine import compute_final_score, DimensionScores
 
 WEIGHTS = {
@@ -19,18 +20,22 @@ SAMPLE_RECORD = {
 }
 
 ICP = {"niches": ["fintech"], "company_size": {"headcount_min": 40, "headcount_max": 100}}
-OLLAMA_URL = "http://ollama:11434"
+
+
+@pytest.fixture
+def client():
+    return LLMClient(provider="ollama", base_url="http://ollama:11434", model="qwen2.5:14b")
 
 
 @pytest.mark.asyncio
-async def test_final_score_between_0_and_1():
-    result = await compute_final_score(SAMPLE_RECORD, ICP, WEIGHTS, OLLAMA_URL, "qwen2.5:14b")
+async def test_final_score_between_0_and_1(client):
+    result = await compute_final_score(SAMPLE_RECORD, ICP, WEIGHTS, client)
     assert 0.0 <= result.final_score <= 1.0
 
 
 @pytest.mark.asyncio
-async def test_dot_product_calculation():
-    result = await compute_final_score(SAMPLE_RECORD, ICP, WEIGHTS, OLLAMA_URL, "qwen2.5:14b")
+async def test_dot_product_calculation(client):
+    result = await compute_final_score(SAMPLE_RECORD, ICP, WEIGHTS, client)
     expected = (
         result.dimensions.niche_fit * WEIGHTS["niche_fit"]
         + result.dimensions.data_infrastructure * WEIGHTS["absence_of_data_infrastructure"]

@@ -8,7 +8,8 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from config import settings
-from agent import OllamaAgent
+from llm_client import LLMClient
+from agent import LLMAgent
 from browser import BrowserSession
 from normalizer import normalize_record
 from guardrails import apply_guardrails
@@ -49,12 +50,20 @@ async def _run_pipeline(run_id: str) -> None:
     system_prompt = _build_system_prompt(config)
     sources = config["scraping"]["sources"]
 
-    ollama_url = f"http://{settings.ollama_host}:{settings.ollama_port}"
-    agent = OllamaAgent(
-        ollama_url=ollama_url,
-        model=settings.ollama_model,
-        system_prompt=system_prompt,
+    if settings.llm_provider == "ollama":
+        base_url = f"http://{settings.ollama_host}:{settings.ollama_port}"
+        model = settings.ollama_model
+    else:
+        base_url = settings.llm_base_url or None
+        model = settings.llm_model
+
+    client = LLMClient(
+        provider=settings.llm_provider,
+        api_key=settings.llm_api_key,
+        base_url=base_url,
+        model=model,
     )
+    agent = LLMAgent(client=client, system_prompt=system_prompt)
 
     async with BrowserSession(
         obscura_host=settings.obscura_host,

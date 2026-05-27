@@ -1,0 +1,136 @@
+version: "3.8"
+
+services:
+  config-service:
+    build: ./config-service
+    ports:
+      - "8000:8000"
+    volumes:
+      - "./outputs:/app/outputs"
+      - "./inputs:/app/inputs"
+    environment:
+      - SCRAPING_SERVICE_URL=http://scraping-service:8001
+      - OUTPUT_BASE_PATH=/app/outputs
+      - TRIGGER_RETRY_COUNT=3
+      - LOG_LEVEL=INFO
+
+  scraping-service:
+    build: ./scraping-service
+    ports:
+      - "8001:8001"
+    volumes:
+      - "./outputs:/app/outputs"
+    environment:
+      - OBSCURA_HOST=obscura
+      - OBSCURA_PORT=9222
+      - LLM_PROVIDER=${LLM_PROVIDER:-ollama}
+      - LLM_API_KEY=${LLM_API_KEY}
+      - LLM_BASE_URL=${LLM_BASE_URL}
+      - LLM_MODEL=${LLM_MODEL:-qwen2.5:14b}
+      - OLLAMA_HOST=ollama
+      - OLLAMA_PORT=11434
+      - OLLAMA_MODEL=qwen2.5:14b
+      - ENRICHMENT_SERVICE_URL=http://enrichment-service:8002
+      - OUTPUT_BASE_PATH=/app/outputs
+      - MAX_CONCURRENCY=5
+      - REQUEST_DELAY_MS=1500
+      - LOG_LEVEL=INFO
+    depends_on:
+      - obscura
+      - ollama
+
+  enrichment-service:
+    build: ./enrichment-service
+    ports:
+      - "8002:8002"
+    volumes:
+      - "./outputs:/app/outputs"
+    environment:
+      - OBSCURA_HOST=obscura
+      - OBSCURA_PORT=9222
+      - OLLAMA_HOST=ollama
+      - OLLAMA_PORT=11434
+      - OLLAMA_MODEL=qwen2.5:14b
+      - APOLLO_API_KEY=${APOLLO_API_KEY}
+      - HUNTER_API_KEY=${HUNTER_API_KEY}
+      - BUILTWITH_API_KEY=${BUILTWITH_API_KEY}
+      - FILTERING_SERVICE_URL=http://filtering-service:8003
+      - OUTPUT_BASE_PATH=/app/outputs
+      - JOB_TIMEOUT_SECONDS=15
+      - LOG_LEVEL=INFO
+    depends_on:
+      - obscura
+      - ollama
+
+  filtering-service:
+    build: ./filtering-service
+    ports:
+      - "8003:8003"
+    volumes:
+      - "./outputs:/app/outputs"
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-ollama}
+      - LLM_API_KEY=${LLM_API_KEY}
+      - LLM_BASE_URL=${LLM_BASE_URL}
+      - LLM_MODEL=${LLM_MODEL:-qwen2.5:14b}
+      - OLLAMA_HOST=ollama
+      - OLLAMA_PORT=11434
+      - OLLAMA_MODEL=qwen2.5:14b
+      - DEDUP_SERVICE_URL=http://dedup-service:8004
+      - OUTPUT_BASE_PATH=/app/outputs
+      - MIN_FINAL_SCORE=0.40
+      - HEADCOUNT_OVERLAP_STRICT=false
+      - LOG_LEVEL=INFO
+    depends_on:
+      - ollama
+
+  dedup-service:
+    build: ./dedup-service
+    ports:
+      - "8004:8004"
+    volumes:
+      - "./outputs:/app/outputs"
+    environment:
+      - STORAGE_SERVICE_URL=http://storage-service:8005
+      - OUTPUT_BASE_PATH=/app/outputs
+      - FRESHNESS_WINDOW_DAYS=90
+      - SCORE_DELTA_THRESHOLD=0.15
+      - LOG_LEVEL=INFO
+
+  storage-service:
+    build: ./storage-service
+    ports:
+      - "8005:8005"
+    volumes:
+      - "./outputs:/app/outputs"
+    environment:
+      - REPORTING_SERVICE_URL=http://reporting-service:8006
+      - OUTPUT_BASE_PATH=/app/outputs
+      - TOP_LEADS_COUNT=10
+      - LOG_LEVEL=INFO
+
+  reporting-service:
+    build: ./reporting-service
+    ports:
+      - "8006:8006"
+    volumes:
+      - "./outputs:/app/outputs"
+    environment:
+      - OUTPUT_BASE_PATH=/app/outputs
+      - LOG_LEVEL=INFO
+
+  obscura:
+    image: h4ckf0r0day/obscura:latest
+    ports:
+      - "9222:9222"
+    command: ["obscura", "serve", "--port", "9222", "--stealth"]
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - "ollama_data:/root/.ollama"
+
+volumes:
+  ollama_data:

@@ -1,10 +1,10 @@
 from abc import ABC, abstractmethod
-from agent import OllamaAgent
+from agent import LLMAgent
 from browser import BrowserSession
 
 
 class BaseAdapter(ABC):
-    def __init__(self, config: dict, agent: OllamaAgent, session: BrowserSession):
+    def __init__(self, config: dict, agent: LLMAgent, session: BrowserSession):
         self._config = config
         self._agent = agent
         self._session = session

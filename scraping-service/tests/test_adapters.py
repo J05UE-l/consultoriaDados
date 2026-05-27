@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from adapters.crunchbase import CrunchbaseAdapter
 from adapters.linkedin import LinkedInAdapter
 from adapters.google import GoogleAdapter
-from agent import OllamaAgent
+from agent import LLMAgent
 from models import RawRecord
 
 
@@ -28,7 +28,7 @@ MOCK_CONFIG = {
 
 @pytest.mark.asyncio
 async def test_crunchbase_adapter_returns_raw_list():
-    mock_agent = AsyncMock(spec=OllamaAgent)
+    mock_agent = AsyncMock(spec=LLMAgent)
     mock_agent.extract = AsyncMock(return_value=MagicMock(
         data={"name": "Fintech Co", "domain": "fintech.co", "employees": "51-100"},
         confidence_score=0.85,
