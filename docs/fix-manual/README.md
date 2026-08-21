@@ -11,7 +11,7 @@ you do not need to read the others, except where a prerequisite is called out be
 |---|---|---|---|---|---|
 | 01 | [Git hygiene](01-git-hygiene.md) — untrack venv + bytecode | 1 | ~15 min | Low | Ready |
 | 02 | [Reporting test relocation](02-reporting-tests-relocation.md) | 2 | ~30 min | Low | Ready |
-| 03 | [Obscura build](03-obscura-build.md) | 3 | — | — | **BLOCKED** — see below |
+| 03 | [Obscura image pin](03-obscura-build.md) | 3 | ~15 min | Low | **DONE** — applied 2026-08-21 |
 | 04 | [Compose healthchecks & ordering](04-compose-healthchecks.md) | 4 | ~1–2 h | Med | Ready (partial dep on 03) |
 | 05 | [Config drift](05-config-drift.md) | 5 | ~1 h | Low | Ready |
 | 06 | [Test runner & CI](06-test-runner-and-ci.md) | 6 | ~1 h | Low | Needs 02 |
@@ -23,35 +23,40 @@ the working tree, and the corrections are listed in that section's *Notes & Gotc
 
 ---
 
-## Blocker: Section 03 cannot be executed as designed
+## Section 03 is done — and the original diagnosis was wrong
 
-The chosen fix was "build Obscura from the repo's own pinned Dockerfile instead of the
-third-party `h4ckf0r0day/obscura:latest` image". Verified live on 2026-08-21:
+The audit called `h4ckf0r0day/obscura` a risky third-party image and proposed building from
+the repo's own `obscura/Dockerfile` instead. Inverted:
 
-- `https://github.com/tomp2p/obscura` → **404** (the entire upstream repo, not just the asset)
-- the pinned release asset `v0.3.0/obscura-x86_64-unknown-linux-gnu.zip` → **404**
-- `h4ckf0r0day/obscura:latest` on Docker Hub → **200**
+- `github.com/h4ckf0r0day/obscura` **is** upstream (Apache-2.0 Rust headless browser, V8,
+  full CDP, `--stealth`). The Docker Hub image is published by that same account — it is the
+  official image. Active: 11 tags, v0.1.3 (May) → v0.2.0 (2026-08-08).
+- `obscura/Dockerfile` was fiction: wrong org (`tomp2p/obscura`, 404), nonexistent release
+  (`v0.3.0`; latest is v0.2.0), wrong asset name (`.zip`; real assets are `.tar.gz`). Never built.
+- **Worse: the compose `command:` was broken, so obscura could never start.** ENTRYPOINT is
+  `/obscura`, so `command: ["obscura","serve",…]` passed `obscura` as a subcommand and the
+  container exited with `error: unrecognized subcommand 'obscura'`. The scraping stage could
+  not have worked on a clean stack.
 
-So the insecure path still works and the safe one is broken. `obscura/Dockerfile` cannot
-build today. Section 03 documents the diff and stops the operator at a verification gate
-rather than improvising a version bump. **Decide before executing 03:** locate the relocated
-upstream, vendor the binary into the repo, or pin the Docker Hub image by digest.
+**Applied:** official image pinned by digest (`@sha256:78c99ac8…` = v0.2.0), `command:`
+starting at `serve` with `--host 0.0.0.0` (obscura defaults to `127.0.0.1` and would be
+unreachable from sibling containers), `obscura/Dockerfile` deleted. Verified by running it:
+container stays `Up`, `/json/version` returns `Chrome/145.0.0.0`, and `browser.py`'s existing
+`ws://obscura:9222` form matches what upstream documents for Playwright — no code change.
 
-Section 04's obscura healthcheck depends on this. It ships an `image:`-form fallback and a
-TCP-liveness probe, so 04 is executable either way — but the CDP probe path must be
-discovered (Section 03, Step 5), not assumed: the consumer path is raw WebSocket CDP
-(`ws://obscura:9222` → Playwright `connect_over_cdp`), and Obscura is a Rust engine, not
-Chrome, so it may expose no HTTP endpoint at all.
-
----
+Knock-on for Section 04: **the obscura image is distroless** (no shell, no curl), so the
+planned `["CMD","curl",…]` healthcheck cannot work. Section 04 now carries the verified
+replacement — `/obscura fetch --quiet --allow-private-network http://127.0.0.1:9222/json/version`,
+exit 0 live / 1 dead — with `--allow-private-network` mandatory because obscura blocks
+loopback by default.
 
 ## Recommended execution order
 
 ```
+03 ✔ ────────────> 04       (04's obscura healthcheck depends on 03's verified probe path)
 01 ──> 02 ──┬──> 06        (make test / CI invoke `cd reporting-service && pytest`)
             └──> 07        (07 needs `import run_state` to resolve in reporting-service)
 05 ─────────────> 06        (pin requirements before building venvs, or CI is unreproducible)
-03 (decision) ──> 04
 ```
 
 1. **01 first.** It untracks `dedup-service/venv/` — 3945 of 4235 tracked files. Every later
@@ -61,7 +66,7 @@ Chrome, so it may expose no HTTP endpoint at all.
 3. **05 before 06.** Three `requirements.txt` files are fully unpinned (`config-service`,
    `filtering-service`, `reporting-service`), which is how a repo pinned to pytest 8.2.0
    ended up with pytest 9.0.2 bytecode on disk. Pin first, then build venvs.
-4. **03's decision before 04**, or execute 04 with its documented fallback.
+4. **03 is already applied**, so 04 can use its verified healthcheck and probe path directly.
 5. **07 last.** It is the only section that touches service code paths.
 
 ---
@@ -104,6 +109,11 @@ Verified against the working tree; several contradict the source plan.
   `leads.csv` has 4 data rows and `summary.json['top_leads']` has length 4. A
   `TOP_LEADS_COUNT` of 10 and 15 slice identically here — that setting cannot be proven by
   the mock run alone.
+- **scraping-service and enrichment-service both bundle their own Chromium**
+  (`playwright install chromium --with-deps`), so obscura is technically optional — at the
+  cost of its stealth work. Kept deliberately; see Section 03's notes.
+- **Stealth is not the scraper's real problem.** LinkedIn company search and Crunchbase gate
+  on *authentication*, not fingerprinting. No browser engine fixes an auth wall.
 - **enrichment-service never touches Obscura or any LLM.** It declares `obscura_host`,
   `obscura_port`, `ollama_host`, `ollama_model` and reads none of them; its Dockerfile runs
   `playwright install chromium`, so it drives its own bundled browser. Compose also passes it

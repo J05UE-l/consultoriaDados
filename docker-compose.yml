@@ -120,10 +120,13 @@ services:
       - LOG_LEVEL=INFO
 
   obscura:
-    image: h4ckf0r0day/obscura:latest
+    # Official upstream image (github.com/h4ckf0r0day/obscura), pinned by digest = v0.2.0.
+    # ENTRYPOINT is /obscura, so the command starts at the subcommand — NOT "obscura serve".
+    # --host 0.0.0.0 is required; obscura defaults to 127.0.0.1 and would be unreachable.
+    image: h4ckf0r0day/obscura@sha256:78c99ac89d010d444d96d85c183a2db912c41f807b7807d697df98ab7e4bd3c2
     ports:
       - "9222:9222"
-    command: ["obscura", "serve", "--port", "9222", "--stealth"]
+    command: ["serve", "--port", "9222", "--host", "0.0.0.0", "--stealth"]
 
   ollama:
     image: ollama/ollama:latest

@@ -61,7 +61,7 @@ docker compose version
 
 Expected: `Docker Compose version 2.x` or newer (the reference machine reports `Docker Compose version 5.5.0`).
 
-- **Issue 03 dependency:** Issue 03 replaces `image: h4ckf0r0day/obscura:latest` with `build: ./obscura` and confirms which HTTP path obscura actually answers on port 9222. If Issue 03 has not landed yet, keep the `image:` line in Step 8's diff and change only the added lines.
+- **Issue 03 dependency (resolved 2026-08-21):** Issue 03 pins the official image by digest (`h4ckf0r0day/obscura@sha256:78c99ac8…` = v0.2.0), fixes the broken `command:`, and deletes the fictional `obscura/Dockerfile`. The CDP probe path is verified as `/json/version`. Step 9 below assumes that landed; it says what to do if it has not.
 
 ### Verified port ↔ service ↔ FastAPI title map
 
@@ -339,21 +339,31 @@ prints `7`, and `docker compose config >/dev/null` exits 0.
 
 ### Step 9 — Add healthchecks for obscura and ollama
 
-`obscura`'s image **does** have `curl` (`obscura/Dockerfile` installs `ca-certificates curl unzip`), so a curl probe is fine there. `ollama`'s image can self-check with its own CLI.
+**The obscura image is distroless: no shell, no curl, no wget.** `docker exec obscura sh`
+fails with `exec: "sh": executable file not found in $PATH`. Its only executable is
+`/obscura` (the ENTRYPOINT). A `["CMD", "curl", ...]` healthcheck therefore cannot work,
+and neither can any `CMD-SHELL` form.
+
+obscura can probe itself with its own `fetch` subcommand, but **`--allow-private-network`
+is mandatory** — obscura blocks loopback by default (its SSRF fix), so without the flag the
+probe fails with `Access to private/internal IP address 127.0.0.1 is not allowed` even
+though the server is healthy. Verified exit codes on the pinned image: live port → `0`,
+dead port → `1`. That is exactly what a healthcheck needs.
+
+`ollama`'s image self-checks with its own CLI.
 
 ```diff
    obscura:
--    image: h4ckf0r0day/obscura:latest
-+    build: ./obscura
+     image: h4ckf0r0day/obscura@sha256:78c99ac89d010d444d96d85c183a2db912c41f807b7807d697df98ab7e4bd3c2
      ports:
        - "9222:9222"
--    command: ["obscura", "serve", "--port", "9222", "--stealth"]
+     command: ["serve", "--port", "9222", "--host", "0.0.0.0", "--stealth"]
 +    restart: unless-stopped
 +    healthcheck:
-+      test: ["CMD", "curl", "-fsS", "http://localhost:9222/json/version"]
-+      interval: 10s
-+      timeout: 5s
-+      retries: 5
++      test: ["CMD", "/obscura", "fetch", "--quiet", "--allow-private-network", "http://127.0.0.1:9222/json/version"]
++      interval: 30s
++      timeout: 10s
++      retries: 3
 +      start_period: 15s
  
    ollama:
@@ -371,14 +381,36 @@ prints `7`, and `docker compose config >/dev/null` exits 0.
 +      start_period: 20s
 ```
 
-The `build: ./obscura` / dropped `command:` lines belong to Issue 03 (`obscura/Dockerfile` already has the same `CMD`, so the `command:` override is redundant once you build locally). **If Issue 03 has not landed, keep `image: h4ckf0r0day/obscura:latest` and the `command:` line and add only the `restart:`/`healthcheck:` lines.**
+**Expected:** `docker compose config >/dev/null` exits 0 and the obscura block shows the
+`/obscura fetch` test.
 
-**Probe path warning:** `/json/version` is the standard Chrome DevTools Protocol endpoint and is what Issue 03 expects, but obscura is a third-party CDP proxy and this repo has never verified the path. Issue 03's operator confirms which path actually answers on 9222. **If their confirmed path differs from `/json/version`, use theirs here verbatim.** Symptom of a wrong path: `docker compose ps` shows obscura as `unhealthy` forever while `curl -fsS http://localhost:9222/<their-path>` from the host succeeds — and because Step 10 makes scraping and enrichment wait on `service_healthy`, those two never start at all. Diagnose with:
+**Why `interval: 30s`, not 10s:** each probe boots a real V8 fetch inside obscura, which is
+far heavier than a curl. Ten-second polling burns measurable CPU for no benefit — obscura
+either serves on 9222 or it doesn't.
+
+**Probe path is verified, not assumed.** Against the pinned image (v0.2.0), `/json/version`,
+`/json` and `/json/list` all return `200`; `/` returns nothing. `/json/version` answers with
+`{"Browser": "Chrome/145.0.0.0", "Protocol-Version": "1.3", …}`. Use `/json/version`.
+
+**Diagnosing an obscura healthcheck that never goes healthy** (remember: no shell in the
+container, so run the probe through the entrypoint, not through `sh -c`):
 
 ```bash
-docker compose exec obscura curl -fsS http://localhost:9222/json/version
+docker compose exec obscura /obscura fetch --allow-private-network http://127.0.0.1:9222/json/version
 docker inspect --format '{{json .State.Health}}' "$(docker compose ps -q obscura)"
+curl -fsS http://localhost:9222/json/version   # from the host, for comparison
 ```
+
+If the host curl succeeds while the in-container probe fails, you almost certainly dropped
+`--allow-private-network`. If both fail, check the `command:` — see the Step 9 note below.
+
+**The `command:` is load-bearing and was previously broken.** The image ENTRYPOINT is
+`/obscura`, so the old `command: ["obscura", "serve", …]` passed `obscura` as a *subcommand*
+and the container died instantly with `error: unrecognized subcommand 'obscura'`. The
+command must start at `serve`, and must pass `--host 0.0.0.0` — obscura's default is
+`127.0.0.1`, which is unreachable from other containers. Issue 03 fixes this; if you are
+running Step 9 before Issue 03, fix the `command:` line here first or the healthcheck can
+never pass.
 
 If no path answers, fall back to a TCP-liveness probe rather than leaving the service permanently unhealthy:
 
