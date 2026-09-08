@@ -1,0 +1,45 @@
+{
+  "run_id": "run_001",
+  "label": "Mock test run — full pipeline validation",
+  "completed_at": "2026-09-01T07:54:06.481670+00:00",
+  "pipeline_counts": {
+    "scraped": 0,
+    "enriched": 0,
+    "scored": 0,
+    "deduped": 0,
+    "stored": 0
+  },
+  "drop_summary": {},
+  "tier_distribution": {
+    "HOT": {
+      "count": 0,
+      "pct": 0
+    },
+    "WARM": {
+      "count": 0,
+      "pct": 0
+    },
+    "COLD": {
+      "count": 0,
+      "pct": 0
+    }
+  },
+  "score_distribution": {
+    "min": 0,
+    "max": 0,
+    "mean": 0,
+    "median": 0
+  },
+  "dedup_summary": {
+    "new_companies": 0,
+    "revisited_companies": 0,
+    "score_improved": 0,
+    "score_declined": 0,
+    "score_stable": 0
+  },
+  "leads_with_verified_email": 0,
+  "leads_with_cnpj_verified": 0,
+  "breakdown_by_niche": {},
+  "breakdown_by_city": {},
+  "top_leads": []
+}

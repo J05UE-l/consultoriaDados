@@ -1,0 +1,109 @@
+{
+  "run_id": "run_mock_test",
+  "label": "Mock test run — full pipeline validation",
+  "completed_at": "2026-05-27T16:35:00.722455+00:00",
+  "pipeline_counts": {
+    "scraped": 6,
+    "enriched": 5,
+    "scored": 4,
+    "deduped": 3,
+    "stored": 3
+  },
+  "drop_summary": {
+    "enrichment_stage_stage": {
+      "data_infrastructure_present": 1
+    },
+    "filtering_stage_stage": {
+      "hard_filter": 1
+    },
+    "dedup_stage_stage": {
+      "duplicate_recent": 1
+    }
+  },
+  "tier_distribution": {
+    "HOT": {
+      "count": 2,
+      "pct": 50.0
+    },
+    "WARM": {
+      "count": 1,
+      "pct": 25.0
+    },
+    "COLD": {
+      "count": 1,
+      "pct": 25.0
+    }
+  },
+  "score_distribution": {
+    "min": 0.495,
+    "max": 0.874,
+    "mean": 0.731,
+    "median": 0.7775
+  },
+  "dedup_summary": {
+    "new_companies": 3,
+    "revisited_companies": 1,
+    "score_improved": 1,
+    "score_declined": 0,
+    "score_stable": 0
+  },
+  "leads_with_verified_email": 3,
+  "leads_with_cnpj_verified": 3,
+  "breakdown_by_niche": {
+    "fintech": 1,
+    "healthtech": 1,
+    "agritech": 1,
+    "logtech": 1
+  },
+  "breakdown_by_city": {
+    "São Paulo": 2,
+    "Belo Horizonte": 1,
+    "Campinas": 1
+  },
+  "top_leads": [
+    {
+      "domain": "converta.ai",
+      "company_name": "Converta AI",
+      "tier": "HOT",
+      "final_score": 0.874,
+      "niche": "fintech",
+      "hq_city": "São Paulo",
+      "contact_name": "Rafael Souza",
+      "contact_role": "CTO",
+      "contact_email": "rafael@converta.ai"
+    },
+    {
+      "domain": "logtech.sp",
+      "company_name": "LogTech SP",
+      "tier": "HOT",
+      "final_score": 0.84,
+      "niche": "logtech",
+      "hq_city": "São Paulo",
+      "contact_name": "Bruno Lima",
+      "contact_role": "CTO",
+      "contact_email": "bruno@logtech.sp"
+    },
+    {
+      "domain": "saudedigital.bh",
+      "company_name": "Saúde Digital BH",
+      "tier": "WARM",
+      "final_score": 0.715,
+      "niche": "healthtech",
+      "hq_city": "Belo Horizonte",
+      "contact_name": "Mariana Oliveira",
+      "contact_role": "VP of Engineering",
+      "contact_email": "mariana@saudedigital.bh"
+    },
+    {
+      "domain": "agrotech.campinas",
+      "company_name": "AgroTech Campinas",
+      "tier": "COLD",
+      "final_score": 0.495,
+      "niche": "agritech",
+      "hq_city": "Campinas",
+      "contact_name": null,
+      "contact_role": null,
+      "contact_email": null
+    }
+  ]
+}

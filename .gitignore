@@ -1,0 +1,6 @@
+.worktrees/
+.agora-code/
+.claude/
+.mcp.json
+.env
+outputs/dedup_registry.json
