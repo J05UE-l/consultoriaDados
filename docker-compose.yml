@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   config-service:
     build: ./config-service
@@ -29,7 +27,7 @@ services:
       - LLM_MODEL=${LLM_MODEL:-qwen2.5:14b}
       - OLLAMA_HOST=ollama
       - OLLAMA_PORT=11434
-      - OLLAMA_MODEL=qwen2.5:14b
+      - OLLAMA_MODEL=${LLM_MODEL:-qwen2.5:14b}
       - ENRICHMENT_SERVICE_URL=http://enrichment-service:8002
       - OUTPUT_BASE_PATH=/app/outputs
       - MAX_CONCURRENCY=5
@@ -48,9 +46,6 @@ services:
     environment:
       - OBSCURA_HOST=obscura
       - OBSCURA_PORT=9222
-      - OLLAMA_HOST=ollama
-      - OLLAMA_PORT=11434
-      - OLLAMA_MODEL=qwen2.5:14b
       - APOLLO_API_KEY=${APOLLO_API_KEY}
       - HUNTER_API_KEY=${HUNTER_API_KEY}
       - BUILTWITH_API_KEY=${BUILTWITH_API_KEY}
@@ -60,7 +55,6 @@ services:
       - LOG_LEVEL=INFO
     depends_on:
       - obscura
-      - ollama
 
   filtering-service:
     build: ./filtering-service
@@ -75,7 +69,7 @@ services:
       - LLM_MODEL=${LLM_MODEL:-qwen2.5:14b}
       - OLLAMA_HOST=ollama
       - OLLAMA_PORT=11434
-      - OLLAMA_MODEL=qwen2.5:14b
+      - OLLAMA_MODEL=${LLM_MODEL:-qwen2.5:14b}
       - DEDUP_SERVICE_URL=http://dedup-service:8004
       - OUTPUT_BASE_PATH=/app/outputs
       - MIN_FINAL_SCORE=0.40
@@ -124,8 +118,6 @@ services:
     # ENTRYPOINT is /obscura, so the command starts at the subcommand — NOT "obscura serve".
     # --host 0.0.0.0 is required; obscura defaults to 127.0.0.1 and would be unreachable.
     image: h4ckf0r0day/obscura@sha256:78c99ac89d010d444d96d85c183a2db912c41f807b7807d697df98ab7e4bd3c2
-    ports:
-      - "9222:9222"
     command: ["serve", "--port", "9222", "--host", "0.0.0.0", "--stealth"]
 
   ollama:

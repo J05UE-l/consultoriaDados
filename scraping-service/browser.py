@@ -1,4 +1,6 @@
-from playwright.async_api import async_playwright, Browser, Page
+import asyncio
+
+from playwright.async_api import async_playwright, Browser, Error, Page
 
 
 class BrowserSession:
@@ -22,4 +24,10 @@ class BrowserSession:
 
     async def navigate_and_get_content(self, page: Page, url: str) -> str:
         await page.goto(url, wait_until="domcontentloaded", timeout=30000)
-        return await page.content()
+        for attempt in range(3):
+            try:
+                return await page.content()
+            except Error as e:
+                if "navigating" not in str(e) or attempt == 2:
+                    raise
+                await asyncio.sleep(0.5)

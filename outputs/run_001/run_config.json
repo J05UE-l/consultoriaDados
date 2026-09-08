@@ -1,0 +1,132 @@
+{
+  "run_id": "run_001",
+  "meta": {
+    "label": "Mock test run — full pipeline validation",
+    "created_at": "2026-05-26T12:00:00Z",
+    "owner": "pipeline-tester"
+  },
+  "icp": {
+    "company_size": {
+      "headcount_min": 40,
+      "headcount_max": 100
+    },
+    "operation_years": {
+      "min": 3,
+      "max": 6
+    },
+    "geography": {
+      "country": "Brazil",
+      "regions": [],
+      "cities": [],
+      "exclude_regions": []
+    },
+    "niches": [
+      "fintech",
+      "healthtech",
+      "agritech",
+      "logtech",
+      "edtech",
+      "legaltech",
+      "insurtech",
+      "contabilidade digital",
+      "gestão empresarial B2B"
+    ],
+    "exclude_niches": [
+      "crypto",
+      "NFT",
+      "adtech",
+      "influencer marketing",
+      "entretenimento",
+      "eventos"
+    ],
+    "languages": [
+      "pt-BR"
+    ]
+  },
+  "llm_context": {
+    "objective": "Find mid-sized Brazilian companies in crisis-resistant niches that are accumulating operational data but have no dedicated data infrastructure or data engineering team.",
+    "persona": "You are a B2B sales researcher prospecting for a data engineering consultancy targeting CTOs and technical decision-makers.",
+    "positive_signals": [
+      "Company has engineering team but no data engineer in headcount",
+      "Job postings mention analytics or BI without a dedicated data role",
+      "Uses cloud infrastructure without a data pipeline layer",
+      "Relies on spreadsheets or manual exports for reporting",
+      "Grew headcount significantly in the last 2 years"
+    ],
+    "negative_signals": [
+      "Already employs a Data Engineer or Analytics Engineer",
+      "Tech stack includes Snowflake, Databricks, dbt, or Airflow",
+      "Company is itself a data or analytics consultancy",
+      "No verifiable operational presence in Brazil",
+      "Recent news of mass layoffs or financial distress"
+    ],
+    "scoring_weights": {
+      "niche_fit": 0.35,
+      "absence_of_data_infrastructure": 0.3,
+      "size_fit": 0.2,
+      "seniority_of_contact": 0.15
+    }
+  },
+  "scraping": {
+    "sources": [
+      "linkedin",
+      "crunchbase",
+      "google"
+    ],
+    "max_results_per_source": 50,
+    "contact_roles": [
+      "CTO",
+      "VP of Engineering",
+      "Head of Engineering",
+      "Tech Lead",
+      "Co-founder",
+      "Director de Tecnologia"
+    ],
+    "required_fields": [
+      "company_name",
+      "domain",
+      "founded_year",
+      "headcount_range",
+      "niche",
+      "linkedin_url"
+    ],
+    "optional_fields": [
+      "contact_email",
+      "contact_linkedin",
+      "tech_stack_signals",
+      "recent_job_postings",
+      "funding_stage",
+      "hq_city"
+    ]
+  },
+  "guardrails": {
+    "min_confidence_score": 0.7,
+    "require_verifiable_founding_date": true,
+    "founding_date_accepted_sources": [
+      "crunchbase",
+      "linkedin_about",
+      "cnpj_registration",
+      "official_website"
+    ],
+    "require_linkedin_presence": true,
+    "reject_if_missing": [
+      "company_name",
+      "domain",
+      "founded_year",
+      "headcount_range",
+      "linkedin_url"
+    ],
+    "flag_if_missing": [
+      "contact_name",
+      "contact_role",
+      "niche"
+    ],
+    "hard_filters": {
+      "headcount_min": 40,
+      "headcount_max": 100,
+      "country": "Brazil",
+      "founded_year_min": 2020,
+      "founded_year_max": 2023
+    }
+  }
+}
